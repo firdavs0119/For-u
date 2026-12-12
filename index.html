@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Siz uchun — Nozima</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #160a14 0%, #07040a 60%, #020104 100%);
+      font-family: 'Montserrat', sans-serif;
+      color: #fff;
+    }
+
+    canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Кнопка открытия конверта */
+    #open-btn-wrap {
+      position: absolute;
+      bottom: 13%;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: auto;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    #open-btn-wrap.hidden {
+      opacity: 0;
+      transform: translate(-50%, 15px);
+      pointer-events: none;
+    }
+
+    #open-btn {
+      background: rgba(25, 16, 12, 0.65);
+      border: 1px solid rgba(246, 208, 122, 0.75);
+      color: #f8dfa0;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      padding: 14px 30px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(246, 208, 122, 0.25), inset 0 0 12px rgba(246, 208, 122, 0.12);
+      backdrop-filter: blur(6px);
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+    }
+
+    #open-btn:hover {
+      background: rgba(246, 208, 122, 0.18);
+      box-shadow: 0 0 32px rgba(246, 208, 122, 0.5), inset 0 0 16px rgba(246, 208, 122, 0.25);
+      transform: scale(1.04);
+      color: #fff3d1;
+    }
+
+    /* Финальная подпись под розой */
+    #final-caption {
+      position: absolute;
+      bottom: 10%;
+      left: 50%;
+      transform: translateX(-50%) translateY(15px);
+      text-align: center;
+      opacity: 0;
+      transition: opacity 1.4s ease, transform 1.4s ease;
+      pointer-events: none;
+    }
+
+    #final-caption.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .subtitle {
+      font-size: 13px;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      color: rgba(255, 224, 236, 0.78);
+      margin-bottom: 6px;
+      text-shadow: 0 0 12px rgba(255, 120, 175, 0.45);
+    }
+
+    .final-name {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(46px, 8vw, 72px);
+      font-weight: 400;
+      color: #ffe6f0;
+      text-shadow:
+        0 0 14px rgba(255, 120, 180, 0.8),
+        0 0 32px rgba(255, 70, 150, 0.5);
+      line-height: 1.1;
+    }
+
+    /* Кнопка перезапуска */
+    #replay-btn {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 3;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 180, 210, 0.35);
+      background: rgba(20, 10, 18, 0.55);
+      color: rgba(255, 215, 230, 0.8);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.4s ease;
+      backdrop-filter: blur(4px);
+    }
+
+    #replay-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #replay-btn:hover {
+      border-color: rgba(255, 180, 210, 0.85);
+      color: #fff;
+      transform: rotate(-45deg) scale(1.08);
+      box-shadow: 0 0 16px rgba(255, 110, 170, 0.4);
+    }
+
+    #hint {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      font-size: 11px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: rgba(255, 210, 228, 0.45);
+      opacity: 0;
+      transition: opacity 1s ease;
+      pointer-events: none;
+    }
+
+    #hint.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="ui-layer">
+    <div id="open-btn-wrap">
+      <button id="open-btn">KONVERTNI OCHISH</button>
+    </div>
+
+    <div id="final-caption">
+      <div class="subtitle">SIZ UCHUN</div>
+      <div class="final-name">Nozima</div>
+    </div>
+  </div>
+
+  <div id="hint">Aylantirish uchun suring</div>
+  <button id="replay-btn" title="Qaytadan ko'rish">&#8634;</button>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const openBtnWrap = document.getElementById('open-btn-wrap');
+    const openBtn = document.getElementById('open-btn');
+    const finalCaption = document.getElementById('final-caption');
+    const replayBtn = document.getElementById('replay-btn');
+    const hint = document.getElementById('hint');
+
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+
+    // Этапы анимации:
+    // 0: Конверт (ожидание клика)
+    // 1: Космический вихрь из частиц
+    // 2: Появление имени "Nozima"
+    // 3: Распускающаяся 3D-роза
+    let stage = 0;
+    let stageTime = 0;
+    let lastTime = performance.now();
+
+    // Вращение камеры пользователем
+    let rotY = 0;
+    let rotX = 0.25;
+    let targetRotY = 0;
+    let targetRotX = 0.25;
+    let isDragging = false;
+    let prevMouseX = 0;
+    let prevMouseY = 0;
+
+    // Параметры частиц
+    const PARTICLE_COUNT = 2600;
+    const particles = [];
+    const bgStars = [];
+
+    // Цветовые палитры
+    const GOLD_PALETTE = [
+      [255, 224, 130],
+      [246, 195, 92],
+      [255, 240, 185],
+      [218, 165, 65]
+    ];
+
+    const PINK_PALETTE = [
+      [255, 105, 165],
+      [255, 155, 200],
+      [240, 65, 135],
+      [255, 205, 225]
+    ];
+
+    const STEM_PALETTE = [
+      [85, 190, 120],
+      [55, 150, 90],
+      [120, 215, 145]
+    ];
+
+    // Фоновые звёзды
+    function initStars() {
+      bgStars.length = 0;
+      for (let i = 0; i < 160; i++) {
+        bgStars.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: Math.random() * 1.4 + 0.3,
+          alpha: Math.random() * 0.6 + 0.15,
+          speed: Math.random() * 1.5 + 0.5,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    // Генерация точек конверта с сердечком и надписью FOR YOU
+    function generateEnvelopeTargets() {
+      const targets = [];
+      const envW = Math.min(W * 0.72, 340);
+      const envH = envW * 0.64;
+
+      // Вспомогательный canvas для считывания текста "FOR YOU"
+      const off = document.createElement('canvas');
+      off.width = 400;
+      off.height = 120;
+      const octx = off.getContext('2d');
+      octx.fillStyle = '#fff';
+      octx.font = '600 34px Montserrat, sans-serif';
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      octx.fillText('FOR YOU', 200, 60);
+      const imgData = octx.getImageData(0, 0, 400, 120).data;
+      const textPoints = [];
+      for (let y = 0; y < 120; y += 2) {
+        for (let x = 0; x < 400; x += 2) {
+          if (imgData[(y * 400 + x) * 4 + 3] > 128) {
+            textPoints.push({
+              x: (x - 200) * (envW / 380),
+              y: (y - 60) * (envW / 380) + envH * 0.24
+            });
+          }
+        }
+      }
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const section = i / PARTICLE_COUNT;
+
+        if (section < 0.48) {
+          // Контур и диагонали конверта
+          const edge = Math.random();
+          let x = 0, y = 0, z = (Math.random() - 0.5) * 14;
+          const hw = envW / 2;
+          const hh = envH / 2;
+
+          if (edge < 0.22) {
+            // Верхняя грань
+            x = (Math.random() - 0.5) * envW;
+            y = -hh;
+          } else if (edge < 0.44) {
+            // Нижняя грань
+            x = (Math.random() - 0.5) * envW;
+            y = hh;
+          } else if (edge < 0.60) {
+            // Левая грань
+            x = -hw;
+            y = (Math.random() - 0.5) * envH;
+          } else if (edge < 0.76) {
+            // Правая грань
+            x = hw;
+            y = (Math.random() - 0.5) * envH;
+          } else if (edge < 0.88) {
+            // Левый клапан
+            const t = Math.random();
+            x = -hw + t * hw;
+            y = -hh + t * (hh * 1.05);
+          } else {
+            // Правый клапан
+            const t = Math.random();
+            x = hw - t * hw;
+            y = -hh + t * (hh * 1.05);
+          }
+
+          x += (Math.random() - 0.5) * 3;
+          y += (Math.random() - 0.5) * 3;
+          const col = GOLD_PALETTE[Math.floor(Math.random() * GOLD_PALETTE.length)];
+          targets.push({ x, y, z, color: col, size: Math.random() * 1.7 + 1.1 });
+
+        } else if (section < 0.72) {
+          // Розовое сердечко в центре клапана
+          const t = Math.random() * Math.PI * 2;
+          const rScale = Math.sqrt(Math.random()) * 0.85 + 0.15;
+          const scale = envW * 0.0085 * rScale;
+          const hx = 16 * Math.pow(Math.sin(t), 3) * scale;
+          const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * scale - envH * 0.03;
+          const hz = (Math.random() - 0.5) * 16 + 8;
+          const col = PINK_PALETTE[Math.floor(Math.random() * PINK_PALETTE.length)];
+          targets.push({ x: hx, y: hy, z: hz, color: col, size: Math.random() * 1.8 + 1.1 });
+
+        } else if (section < 0.92 && textPoints.length > 0) {
+          // Надпись FOR YOU
+          const pt = textPoints[Math.floor(Math.random() * textPoints.length)];
+          const col = GOLD_PALETTE[Math.floor(Math.random() * GOLD_PALETTE.length)];
+          targets.push({
+            x: pt.x + (Math.random() - 0.5) * 1.5,
+            y: pt.y + (Math.random() - 0.5) * 1.5,
+            z: (Math.random() - 0.5) * 8 + 6,
+            color: col,
+            size: Math.random() * 1.5 + 0.9
+          });
+        } else {
+          // Лёгкое золотое мерцание внутри конверта
+          const col = GOLD_PALETTE[Math.floor(Math.random() * GOLD_PALETTE.length)];
+          targets.push({
+            x: (Math.random() - 0.5) * envW * 0.9,
+            y: (Math.random() - 0.5) * envH * 0.9,
+            z: (Math.random() - 0.5) * 20,
+            color: col,
+            size: Math.random() * 1.3 + 0.6
+          });
+        }
+      }
+      return targets;
+    }
+
+    // Генерация точек для каллиграфического имени "Nozima"
+    function generateNameTargets() {
+      const targets = [];
+      const off = document.createElement('canvas');
+      off.width = 900;
+      off.height = 300;
+      const octx = off.getContext('2d');
+
+      octx.fillStyle = '#fff';
+      octx.font = '400 175px "Great Vibes", cursive';
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      octx.fillText('Nozima', 450, 155);
+
+      const imgData = octx.getImageData(0, 0, 900, 300).data;
+      const pts = [];
+      for (let y = 0; y < 300; y += 2) {
+        for (let x = 0; x < 900; x += 2) {
+          if (imgData[(y * 900 + x) * 4 + 3] > 110) {
+            pts.push({ x: x - 450, y: y - 150 });
+          }
+        }
+      }
+
+      const scale = Math.min(W / 760, 1.05);
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        if (pts.length > 0 && i < PARTICLE_COUNT * 0.92) {
+          const p = pts[Math.floor(Math.random() * pts.length)];
+          const col = PINK_PALETTE[Math.floor(Math.random() * PINK_PALETTE.length)];
+          targets.push({
+            x: p.x * scale + (Math.random() - 0.5) * 2.5,
+            y: p.y * scale + (Math.random() - 0.5) * 2.5,
+            z: (Math.random() - 0.5) * 18,
+            color: col,
+            size: Math.random() * 1.9 + 1.0
+          });
+        } else {
+          // Волшебная пыльца вокруг имени
+          const angle = Math.random() * Math.PI * 2;
+          const rad = 120 + Math.random() * 180;
+          const col = Math.random() > 0.4 ? PINK_PALETTE[1] : GOLD_PALETTE[0];
+          targets.push({
+            x: Math.cos(angle) * rad * scale,
+            y: Math.sin(angle) * rad * 0.45 * scale,
+            z: (Math.random() - 0.5) * 90,
+            color: col,
+            size: Math.random() * 1.5 + 0.7
+          });
+        }
+      }
+      return targets;
+    }
+
+    // Генерация объёмной 3D-розы из частиц
+    function generateRoseTargets() {
+      const targets = [];
+      const roseScale = Math.min(W, H) * 0.24;
+      const yOffset = -45;
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const ratio = i / PARTICLE_COUNT;
+
+        if (ratio < 0.80) {
+          // Бутон и лепестки розы (математическая спираль + слои чашечек)
+          const u = Math.random();
+          const v = Math.random();
+
+          // Параметрическая 3D-роза (метод Paul Nylander / спиральные лепестки)
+          const petalLayers = 6.5;
+          const theta = u * Math.PI * 2 * petalLayers;
+          const phi = v * Math.PI * 0.52;
+
+          // Волнистость краёв лепестков
+          const petalWave = 1 - 0.28 * Math.pow(Math.sin(petalLayers * theta * 0.5 + phi * 2.2), 2);
+          const openFactor = 0.28 + 0.72 * Math.pow(u, 0.65);
+
+          const r = roseScale * openFactor * Math.sin(phi) * petalWave;
+          const x = r * Math.cos(theta);
+          const z = r * Math.sin(theta);
+
+          // Изгиб лепестков вверх и наружу
+          const cupCurve = Math.cos(phi * 1.35) * roseScale * 0.75;
+          const curlRim = Math.pow(Math.sin(phi), 3) * Math.sin(theta * 3) * roseScale * 0.12;
+          const y = -cupCurve + curlRim + yOffset - roseScale * 0.15;
+
+          // Градиент цвета: в глубине бутона насыщенно-малиновый, на краях нежно-розовый
+          let col;
+          if (u < 0.3) {
+            col = [235, 45, 115];
+          } else if (u < 0.7) {
+            col = PINK_PALETTE[Math.floor(Math.random() * 3)];
+          } else {
+            col = [255, 185, 215];
+          }
+
+          targets.push({
+            x,
+            y,
+            z,
+            color: col,
+            size: Math.random() * 1.85 + 1.0
+          });
+
+        } else if (ratio < 0.91) {
+          // Стебель розы
+          const t = Math.random();
+          const stemLen = roseScale * 1.35;
+          const sy = yOffset + roseScale * 0.42 + t * stemLen;
+          const sx = Math.sin(t * 2.5) * 10 + (Math.random() - 0.5) * 5;
+          const sz = Math.cos(t * 2.0) * 6 + (Math.random() - 0.5) * 5;
+          const col = STEM_PALETTE[Math.floor(Math.random() * STEM_PALETTE.length)];
+
+          targets.push({
+            x: sx,
+            y: sy,
+            z: sz,
+            color: col,
+            size: Math.random() * 1.6 + 0.9
+          });
+
+        } else {
+          // Два резных листика на стебле
+          const side = i % 2 === 0 ? 1 : -1;
+          const u = Math.random();
+          const v = (Math.random() - 0.5) * 2;
+          const leafLen = roseScale * 0.58;
+          const leafWidth = Math.sin(u * Math.PI) * roseScale * 0.22;
+
+          const lx = side * (u * leafLen) + Math.sin(u * 2.5) * 6;
+          const ly = yOffset + roseScale * (side === 1 ? 0.85 : 1.05) - u * roseScale * 0.22 + Math.abs(v) * 6;
+          const lz = v * leafWidth;
+          const col = STEM_PALETTE[Math.floor(Math.random() * STEM_PALETTE.length)];
+
+          targets.push({
+            x: lx,
+            y: ly,
+            z: lz,
+            color: col,
+            size: Math.random() * 1.6 + 0.9
+          });
+        }
+      }
+      return targets;
+    }
+
+    let envelopeTargets = [];
+    let nameTargets = [];
+    let roseTargets = [];
+
+    function initParticles() {
+      envelopeTargets = generateEnvelopeTargets();
+      nameTargets = generateNameTargets();
+      roseTargets = generateRoseTargets();
+
+      particles.length = 0;
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const t = envelopeTargets[i];
+        particles.push({
+          x: (Math.random() - 0.5) * W * 1.2,
+          y: (Math.random() - 0.5) * H * 1.2,
+          z: (Math.random() - 0.5) * 400,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          r: t.color[0],
+          g: t.color[1],
+          b: t.color[2],
+          size: t.size,
+          orbitAngle: Math.random() * Math.PI * 2,
+          orbitRadius: 40 + Math.random() * Math.min(W, H) * 0.42,
+          orbitSpeed: (Math.random() * 1.6 + 0.8) * (Math.random() > 0.3 ? 1 : -1),
+          orbitY: (Math.random() - 0.5) * 180,
+          twinklePhase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    // Переключение этапов
+    function startSequence() {
+      if (stage !== 0) return;
+      stage = 1;
+      stageTime = 0;
+      openBtnWrap.classList.add('hidden');
+      targetRotY = 0;
+      targetRotX = 0.1;
+    }
+
+    function resetSequence() {
+      stage = 0;
+      stageTime = 0;
+      finalCaption.classList.remove('visible');
+      replayBtn.classList.remove('visible');
+      hint.classList.remove('visible');
+      openBtnWrap.classList.remove('hidden');
+      targetRotY = 0;
+      targetRotX = 0.08;
+    }
+
+    openBtn.addEventListener('click', startSequence);
+    replayBtn.addEventListener('click', resetSequence);
+
+    // Клик по самому конверту тоже запускает анимацию
+    canvas.addEventListener('click', (e) => {
+      if (stage === 0) {
+        const dx = Math.abs(e.clientX - W / 2);
+        const dy = Math.abs(e.clientY - H / 2);
+        if (dx < 190 && dy < 140) {
+          startSequence();
+        }
+      }
+    });
+
+    // Управление вращением мышью и пальцем
+    function onPointerDown(x, y) {
+      isDragging = true;
+      prevMouseX = x;
+      prevMouseY = y;
+    }
+
+    function onPointerMove(x, y) {
+      if (!isDragging) return;
+      const dx = x - prevMouseX;
+      const dy = y - prevMouseY;
+      targetRotY += dx * 0.007;
+      targetRotX += dy * 0.005;
+      targetRotX = Math.max(-0.85, Math.min(0.85, targetRotX));
+      prevMouseX = x;
+      prevMouseY = y;
+    }
+
+    function onPointerUp() {
+      isDragging = false;
+    }
+
+    window.addEventListener('mousedown', (e) => onPointerDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', (e) => onPointerMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', onPointerUp);
+
+    window.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', onPointerUp);
+
+    window.addEventListener('resize', () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      initStars();
+      envelopeTargets = generateEnvelopeTargets();
+      nameTargets = generateNameTargets();
+      roseTargets = generateRoseTargets();
+    });
+
+    // 3D-проекция
+    function project3D(x, y, z) {
+      // Вращение вокруг Y
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      let x1 = x * cosY - z * sinY;
+      let z1 = z * cosY + x * sinY;
+
+      // Вращение вокруг X
+      const cosX = Math.cos(rotX);
+      const sinX = Math.sin(rotX);
+      let y2 = y * cosX - z1 * sinX;
+      let z2 = z1 * cosX + y * sinX;
+
+      const fov = 650;
+      const scale = fov / (fov + z2 + 240);
+      return {
+        sx: W / 2 + x1 * scale,
+        sy: H / 2 + y2 * scale,
+        scale: Math.max(0.1, scale),
+        z: z2
+      };
+    }
+
+    // Главный цикл рендеринга
+    function animate(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      stageTime += dt;
+
+      // Автоматическая смена этапов
+      if (stage === 1 && stageTime > 2.7) {
+        stage = 2;
+        stageTime = 0;
+      } else if (stage === 2 && stageTime > 3.4) {
+        stage = 3;
+        stageTime = 0;
+        finalCaption.classList.add('visible');
+        replayBtn.classList.add('visible');
+        hint.classList.add('visible');
+      }
+
+      // Плавное авто-вращение
+      if (!isDragging) {
+        if (stage === 0) {
+          targetRotY = Math.sin(now * 0.001) * 0.16;
+          targetRotX = Math.cos(now * 0.0008) * 0.06;
+        } else if (stage === 3) {
+          targetRotY += dt * 0.35;
+        }
+      }
+
+      rotY += (targetRotY - rotY) * 0.08;
+      rotX += (targetRotX - rotX) * 0.08;
+
+      // Очистка с лёгким шлейфом
+      ctx.fillStyle = 'rgba(5, 2, 9, 0.34)';
+      ctx.fillRect(0, 0, W, H);
+
+      // Мягкое центральное свечение
+      const glow = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.min(W, H) * 0.55);
+      if (stage === 0) {
+        glow.addColorStop(0, 'rgba(246, 195, 92, 0.08)');
+      } else {
+        glow.addColorStop(0, 'rgba(255, 85, 155, 0.11)');
+      }
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Фоновые звёзды
+      for (let i = 0; i < bgStars.length; i++) {
+        const s = bgStars[i];
+        const a = s.alpha * (0.65 + 0.35 * Math.sin(now * 0.002 * s.speed + s.phase));
+        ctx.fillStyle = `rgba(255, 235, 245, ${a})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Обновление и отрисовка частиц
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const p = particles[i];
+        let tx = 0, ty = 0, tz = 0;
+        let tr = p.r, tg = p.g, tb = p.b;
+        let ease = 0.07;
+
+        if (stage === 0) {
+          // Конверт
+          const target = envelopeTargets[i];
+          tx = target.x;
+          ty = target.y + Math.sin(now * 0.002 + i * 0.01) * 3;
+          tz = target.z;
+          tr = target.color[0];
+          tg = target.color[1];
+          tb = target.color[2];
+          ease = 0.08;
+
+        } else if (stage === 1) {
+          // Космический вихрь / галактика
+          p.orbitAngle += p.orbitSpeed * dt * 2.4;
+          const spiralPull = Math.sin(stageTime * 1.1) * 0.35;
+          const rad = p.orbitRadius * (1 - spiralPull * 0.4);
+          tx = Math.cos(p.orbitAngle) * rad;
+          tz = Math.sin(p.orbitAngle) * rad;
+          ty = p.orbitY * (1 - stageTime * 0.2) + Math.sin(p.orbitAngle * 2) * 28;
+
+          const pCol = PINK_PALETTE[i % PINK_PALETTE.length];
+          tr = pCol[0];
+          tg = pCol[1];
+          tb = pCol[2];
+          ease = 0.09;
+
+        } else if (stage === 2) {
+          // Имя Nozima
+          const target = nameTargets[i];
+          tx = target.x;
+          ty = target.y + Math.sin(now * 0.003 + target.x * 0.02) * 2.5;
+          tz = target.z;
+          tr = target.color[0];
+          tg = target.color[1];
+          tb = target.color[2];
+          ease = 0.085;
+
+        } else {
+          // Распускающаяся 3D-роза
+          const target = roseTargets[i];
+          const bloom = Math.min(1, stageTime * 0.75);
+          const smoothBloom = 1 - Math.pow(1 - bloom, 3);
+          tx = target.x * (0.35 + 0.65 * smoothBloom);
+          ty = target.y;
+          tz = target.z * (0.35 + 0.65 * smoothBloom);
+          tr = target.color[0];
+          tg = target.color[1];
+          tb = target.color[2];
+          ease = 0.075;
+        }
+
+        p.x += (tx - p.x) * ease;
+        p.y += (ty - p.y) * ease;
+        p.z += (tz - p.z) * ease;
+
+        p.r += (tr - p.r) * 0.08;
+        p.g += (tg - p.g) * 0.08;
+        p.b += (tb - p.b) * 0.08;
+
+        const proj = project3D(p.x, p.y, p.z);
+        const twinkle = 0.72 + 0.28 * Math.sin(now * 0.005 + p.twinklePhase);
+        const radius = p.size * proj.scale * twinkle;
+
+        if (radius > 0.15) {
+          ctx.fillStyle = `rgba(${Math.round(p.r)}, ${Math.round(p.g)}, ${Math.round(p.b)}, 0.88)`;
+          ctx.beginPath();
+          ctx.arc(proj.sx, proj.sy, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.globalCompositeOperation = 'source-over';
+      requestAnimationFrame(animate);
+    }
+
+    initStars();
+    initParticles();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
